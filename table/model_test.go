@@ -227,6 +227,39 @@ func TestCustomSortFunc(t *testing.T) {
 	}
 }
 
+func TestSortByRemovedColumn(t *testing.T) {
+	m := New([]Column{
+		NewColumn("name", "Name", 10),
+		NewColumn("port", "Port", 6),
+	}).WithRows(testRows()).SortByAsc("name")
+
+	m = m.WithColumns([]Column{NewColumn("port", "Port", 6)})
+	m = m.WithRows(testRows())
+	m = m.WithTargetWidth(20).WithMinimumHeight(5)
+	_ = m.View()
+
+	if got, want := rowStrings(m.rows, "port"), []string{"10", "2", "1"}; !slices.Equal(got, want) {
+		t.Errorf("ports = %v, want %v", got, want)
+	}
+}
+
+func TestWithColumnsReappliesSort(t *testing.T) {
+	ascending := func(a, b any) int { return cmp.Compare(a.(string), b.(string)) }
+	descending := func(a, b any) int { return cmp.Compare(b.(string), a.(string)) }
+
+	m := New([]Column{
+		NewColumn("name", "Name", 10).WithSortFunc(ascending),
+	}).WithRows(testRows()).SortByAsc("name")
+
+	m = m.WithColumns([]Column{
+		NewColumn("name", "Name", 10).WithSortFunc(descending),
+	})
+
+	if got, want := rowStrings(m.rows, "name"), []string{"charlie", "bravo", "Alpha"}; !slices.Equal(got, want) {
+		t.Errorf("names = %v, want %v", got, want)
+	}
+}
+
 func TestTargetWidthCalculatesFlexColumns(t *testing.T) {
 	columns := []Column{
 		NewColumn("port", "Port", 6),

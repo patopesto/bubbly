@@ -86,6 +86,7 @@ func (m Model) WithRows(rows []Row) Model {
 func (m Model) WithColumns(columns []Column) Model {
 	m.columns = columns
 	m.calculateColumnWidths()
+	m.applyFilterAndSort(false)
 	return m
 }
 
@@ -203,16 +204,18 @@ func (m *Model) applyFilterAndSort(resetScroll bool) {
 			}
 		}
 
-		slices.SortStableFunc(filtered, func(a, b Row) int {
-			valA := a.Data[m.sortColumn]
-			valB := b.Data[m.sortColumn]
-			cmp := sortFunc(valA, valB)
-			// Reverse if descending
-			if !m.sortAsc {
-				cmp = -cmp
-			}
-			return cmp
-		})
+		if sortFunc != nil {
+			slices.SortStableFunc(filtered, func(a, b Row) int {
+				valA := a.Data[m.sortColumn]
+				valB := b.Data[m.sortColumn]
+				cmp := sortFunc(valA, valB)
+				// Reverse if descending
+				if !m.sortAsc {
+					cmp = -cmp
+				}
+				return cmp
+			})
+		}
 	}
 
 	m.rows = filtered

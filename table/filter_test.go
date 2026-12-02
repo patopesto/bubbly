@@ -84,6 +84,31 @@ func TestFilterMatchesDisplayedRunes(t *testing.T) {
 	}
 }
 
+func TestWithColumnsReappliesFilter(t *testing.T) {
+	m := New([]Column{
+		NewColumn("name", "Name", 10).WithFiltering(true),
+		NewColumn("host", "Host", 10),
+	}).WithFiltering(true).WithRows([]Row{
+		NewRow(RowData{"name": "bravo", "host": "alpha"}),
+		NewRow(RowData{"name": "alpha", "host": "one"}),
+	})
+	m.filterText = "alpha"
+	m.applyFilterAndSort(true)
+
+	if got := len(m.rows); got != 1 {
+		t.Fatalf("visible rows = %d, want 1", got)
+	}
+
+	m = m.WithColumns([]Column{
+		NewColumn("name", "Name", 10).WithFiltering(true),
+		NewColumn("host", "Host", 10).WithFiltering(true),
+	})
+
+	if got := len(m.rows); got != 2 {
+		t.Errorf("visible rows = %d, want 2 after host becomes filterable", got)
+	}
+}
+
 func TestFilterFocusRequiresFiltering(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows())
 
