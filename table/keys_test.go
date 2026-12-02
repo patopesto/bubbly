@@ -69,3 +69,25 @@ func TestHelpFilterOnlyWhenEnabled(t *testing.T) {
 		t.Error("FullHelp should include filter when filtering is enabled")
 	}
 }
+
+func TestDefaultKeyMap(t *testing.T) {
+	km := DefaultKeyMap()
+	if got := km.Up.Help().Key; got != "up/k" {
+		t.Errorf("up help = %q, want up/k", got)
+	}
+	if got := km.Down.Help().Key; got != "down/j" {
+		t.Errorf("down help = %q, want down/j", got)
+	}
+	if got := km.Filter.Help().Key; got != "/" {
+		t.Errorf("filter help = %q, want /", got)
+	}
+}
+
+func TestHelpOmitsScrollKeys(t *testing.T) {
+	m := New([]Column{NewColumn("name", "Name", 10)})
+	for _, help := range []string{"left/h", "right/l"} {
+		if hasHelpKey(m.ShortHelp(), help) || hasFullHelpKey(m.FullHelp(), help) {
+			t.Errorf("help contains removed scroll key %q", help)
+		}
+	}
+}

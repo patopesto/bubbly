@@ -56,7 +56,7 @@ func New(columns []Column) Model {
 		focused:          true,
 		cursor:           0,
 		scrollOffset:     0,
-		Keys:             DefaultKeyMap,
+		Keys:             DefaultKeyMap(),
 		Styles:           DefaultStyles(),
 		filterInput:      ti,
 		filteringEnabled: false,

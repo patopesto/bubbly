@@ -5,10 +5,8 @@ import (
 )
 
 type KeyMap struct {
-	Up    key.Binding
-	Down  key.Binding
-	Left  key.Binding
-	Right key.Binding
+	Up   key.Binding
+	Down key.Binding
 
 	Filter      key.Binding
 	FilterBlur  key.Binding
@@ -27,8 +25,7 @@ func (m Model) ShortHelp() []key.Binding {
 // Implements help.KeyMap interface
 func (m Model) FullHelp() [][]key.Binding {
 	keys := [][]key.Binding{
-		{m.Keys.Up, m.Keys.Down},    // first column
-		{m.Keys.Left, m.Keys.Right}, // second column
+		{m.Keys.Up, m.Keys.Down},
 	}
 	if m.filteringEnabled {
 		keys = append(keys, []key.Binding{m.Keys.Filter})
@@ -36,34 +33,29 @@ func (m Model) FullHelp() [][]key.Binding {
 	return keys
 }
 
-var DefaultKeyMap = KeyMap{
-	Up: key.NewBinding(
-		key.WithKeys("up", "k"),
-		key.WithHelp("up/k", "move up"),
-	),
-	Down: key.NewBinding(
-		key.WithKeys("down", "j"),
-		key.WithHelp("down/j", "move down"),
-	),
-	Left: key.NewBinding(
-		key.WithKeys("left", "h"),
-		key.WithHelp("left/h", "scroll left"),
-	),
-	Right: key.NewBinding(
-		key.WithKeys("right", "l"),
-		key.WithHelp("right/l", "scroll right"),
-	),
+// DefaultKeyMap returns the default table key bindings.
+func DefaultKeyMap() KeyMap {
+	return KeyMap{
+		Up: key.NewBinding(
+			key.WithKeys("up", "k"),
+			key.WithHelp("up/k", "move up"),
+		),
+		Down: key.NewBinding(
+			key.WithKeys("down", "j"),
+			key.WithHelp("down/j", "move down"),
+		),
 
-	Filter: key.NewBinding(
-		key.WithKeys("/"),
-		key.WithHelp("/", "filter"),
-	),
-	FilterBlur: key.NewBinding(
-		key.WithKeys("esc", "enter"),
-		key.WithHelp("enter/esc", "unfocus"),
-	),
-	FilterClear: key.NewBinding(
-		key.WithKeys("esc"),
-		key.WithHelp("esc", "clear filter"),
-	),
+		Filter: key.NewBinding(
+			key.WithKeys("/"),
+			key.WithHelp("/", "filter"),
+		),
+		FilterBlur: key.NewBinding(
+			key.WithKeys("esc", "enter"),
+			key.WithHelp("enter/esc", "unfocus"),
+		),
+		FilterClear: key.NewBinding(
+			key.WithKeys("esc"),
+			key.WithHelp("esc", "clear filter"),
+		),
+	}
 }
