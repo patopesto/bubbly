@@ -99,6 +99,18 @@ func TestWithRows(t *testing.T) {
 	}
 }
 
+func TestWithRowsCopiesSlice(t *testing.T) {
+	rows := testRows()
+	m := New(testColumns()).WithRows(rows)
+
+	rows[0] = NewRow(RowData{"name": "changed", "port": 0})
+	m = m.SortByAsc("")
+
+	if got := m.rows[0].GetString("name"); got != "bravo" {
+		t.Errorf("row after caller mutation = %q, want bravo", got)
+	}
+}
+
 func TestSelectedRowFollowsCursor(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows())
 
@@ -294,6 +306,23 @@ func TestWithColumnsRecalculatesWidths(t *testing.T) {
 	}
 	if got := m.columns[1].width; got != 16 {
 		t.Errorf("flex width = %d, want 16", got)
+	}
+}
+
+func TestColumnsCopied(t *testing.T) {
+	columns := []Column{NewColumn("name", "Name", 10)}
+	m := New(columns)
+
+	columns[0] = NewColumn("other", "Other", 10)
+	if got := m.columns[0].Key(); got != "name" {
+		t.Errorf("column after New caller mutation = %q, want name", got)
+	}
+
+	next := []Column{NewColumn("host", "Host", 10)}
+	m = m.WithColumns(next)
+	next[0] = NewColumn("other", "Other", 10)
+	if got := m.columns[0].Key(); got != "host" {
+		t.Errorf("column after WithColumns caller mutation = %q, want host", got)
 	}
 }
 

@@ -52,7 +52,7 @@ func New(columns []Column) Model {
 	ti.SetWidth(30)
 
 	return Model{
-		columns:          columns,
+		columns:          slices.Clone(columns),
 		rows:             []Row{},
 		allRows:          []Row{},
 		focused:          true,
@@ -77,14 +77,14 @@ func (m Model) WithFiltering(filtered bool) Model {
 
 // WithRows sets the table rows
 func (m Model) WithRows(rows []Row) Model {
-	m.allRows = rows
+	m.allRows = slices.Clone(rows)
 	m.applyFilterAndSort(false)
 	return m
 }
 
 // WithColumns updates the columns
 func (m Model) WithColumns(columns []Column) Model {
-	m.columns = columns
+	m.columns = slices.Clone(columns)
 	m.calculateColumnWidths()
 	m.applyFilterAndSort(false)
 	return m
