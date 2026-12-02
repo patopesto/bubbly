@@ -190,7 +190,7 @@ func (m *Model) applyFilterAndSort(resetScroll bool) {
 		filtered = m.filterRows(m.allRows, m.filterText)
 	} else {
 		for i := range filtered {
-			filtered[i].MatchCache = MatchInfo{}
+			filtered[i].matchCache = matchInfo{}
 		}
 	}
 
@@ -276,20 +276,20 @@ func (m *Model) filterRows(rows []Row, search string) []Row {
 	var filtered []Row
 
 	for _, row := range rows {
-		matchInfo := MatchInfo{CellMatches: make(map[string][]int)}
+		info := matchInfo{cellMatches: make(map[string][]int)}
 
 		for _, col := range m.columns {
 			if !col.IsFilterable() {
 				continue
 			}
 			if indices := matchRunes(row.GetString(col.Key()), search); len(indices) > 0 {
-				matchInfo.CellMatches[col.Key()] = indices
-				matchInfo.HasMatch = true
+				info.cellMatches[col.Key()] = indices
+				info.hasMatch = true
 			}
 		}
 
-		row.MatchCache = matchInfo
-		if matchInfo.HasMatch {
+		row.matchCache = info
+		if info.hasMatch {
 			filtered = append(filtered, row)
 		}
 	}
@@ -572,8 +572,8 @@ func (m Model) renderRow(row Row, isSelected bool) string {
 		value = truncate(value, col.width, style)
 
 		// Check if this cell has a cached filter match
-		if row.MatchCache.HasMatch {
-			if matchRange, ok := row.MatchCache.CellMatches[col.Key()]; ok {
+		if row.matchCache.hasMatch {
+			if matchRange, ok := row.matchCache.cellMatches[col.Key()]; ok {
 				unmatched := style.Inline(true)
 				matched := s.FilterMatch.Inherit(unmatched)
 				value = lg.StyleRunes(value, matchRange, matched, unmatched)

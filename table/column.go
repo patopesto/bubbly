@@ -108,10 +108,10 @@ func (c Column) GetSortFunc() SortFunc {
 //   - a negative number if a < b
 //   - zero if a == b
 //   - a positive number if a > b
-type SortFunc func(a, b interface{}) int
+type SortFunc func(a, b any) int
 
 // default function used for columns unless overriden
-func defaultSortFunc(a, b interface{}) int {
+func defaultSortFunc(a, b any) int {
 	// Handle nil cases
 	switch {
 	case a == nil && b == nil:
@@ -137,7 +137,7 @@ func defaultSortFunc(a, b interface{}) int {
 }
 
 // toFloat64 attempts to convert a value to float64. Returns (0, false) if not a numeric type.
-func toFloat64(v interface{}) (float64, bool) {
+func toFloat64(v any) (float64, bool) {
 	switch n := v.(type) {
 	case int:
 		return float64(n), true

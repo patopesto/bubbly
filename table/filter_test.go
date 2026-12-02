@@ -69,7 +69,7 @@ func TestFilterMatchesDisplayedRunes(t *testing.T) {
 				return
 			}
 
-			indices := m.rows[0].MatchCache.CellMatches[tt.wantCell]
+			indices := m.rows[0].matchCache.cellMatches[tt.wantCell]
 			if !slices.Equal(indices, tt.wantRunes) {
 				t.Errorf("matches for %q = %v, want %v", tt.wantCell, indices, tt.wantRunes)
 			}
