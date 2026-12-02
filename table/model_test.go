@@ -333,6 +333,60 @@ func TestWithColumnsRecalculatesWidths(t *testing.T) {
 	}
 }
 
+func TestTargetWidthWithFixedColumns(t *testing.T) {
+	m := New([]Column{
+		NewColumn("a", "A", 4),
+		NewColumn("b", "B", 6),
+	}).WithTargetWidth(20)
+
+	if got := m.columns[0].width; got != 4 {
+		t.Errorf("first width = %d, want 4", got)
+	}
+	if got := m.columns[1].width; got != 6 {
+		t.Errorf("second width = %d, want 6", got)
+	}
+}
+
+func TestTargetWidthNarrowTable(t *testing.T) {
+	m := New([]Column{
+		NewColumn("a", "A", 40),
+		NewFlexColumn("b", "B", 1),
+	}).WithTargetWidth(30)
+
+	if got := m.columns[0].width; got != 40 {
+		t.Errorf("fixed width = %d, want 40", got)
+	}
+	if got := m.columns[1].width; got != 1 {
+		t.Errorf("flex width = %d, want 1", got)
+	}
+}
+
+func TestFilterInputWidth(t *testing.T) {
+	m := New([]Column{NewFlexColumn("name", "Name", 1)}).WithTargetWidth(20)
+	if got := m.filterInput.Width(); got != 20 {
+		t.Errorf("filter input width = %d, want 20", got)
+	}
+
+	m.Styles.Base = lg.NewStyle().Padding(0, 2)
+	m.Styles.Footer = lg.NewStyle().Padding(0, 1)
+	m = m.WithTargetWidth(100)
+	if got := m.filterInput.Width(); got != 94 {
+		t.Errorf("filter input width = %d, want 94", got)
+	}
+}
+
+func TestViewUsesVerticalFrameForHeight(t *testing.T) {
+	m := New([]Column{NewFlexColumn("name", "Name", 1)}).
+		WithRows([]Row{NewRow(RowData{"name": "alpha"})})
+	m.Styles.Base = lg.NewStyle().Padding(1, 2)
+	m = m.WithTargetWidth(30).WithMinimumHeight(8)
+
+	view := m.View()
+	if got := lg.Height(view); got != 8 {
+		t.Errorf("view height = %d, want 8:\n%s", got, view)
+	}
+}
+
 func TestViewRendersHeadersRowsAndHeight(t *testing.T) {
 	m := New(testColumns()).
 		WithRows(testRows()[:2]).

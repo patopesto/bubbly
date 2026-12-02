@@ -102,7 +102,16 @@ func (m Model) WithTargetWidth(width int) Model {
 	} else {
 		m.width = width
 	}
+	m.updateFilterInputWidth()
 	return m
+}
+
+func (m *Model) updateFilterInputWidth() {
+	width := m.width - m.Styles.Base.GetHorizontalFrameSize() - m.Styles.Footer.GetHorizontalFrameSize()
+	if width < 1 {
+		width = 1
+	}
+	m.filterInput.SetWidth(width)
 }
 
 // Focus sets whether the table has focus and interactions such as keys/mouse will work
@@ -374,7 +383,7 @@ func (m *Model) View() string {
 	headerView := m.renderHeader()
 	sections = append(sections, headerView)
 
-	m.innerHeight = m.height - lg.Height(headerView) - m.Styles.Base.GetHorizontalFrameSize()
+	m.innerHeight = m.height - lg.Height(headerView) - m.Styles.Base.GetVerticalFrameSize()
 
 	var footer string
 	if m.isFooterActive() {
@@ -413,7 +422,7 @@ func (m *Model) renderHeader() string {
 
 	for _, col := range m.columns {
 		width := col.width
-		title := truncate(col.Title(), width, s.HeaderCell)
+		title := truncate(col.Title(), width, cellstyle)
 		cell := cellstyle.Width(width).Render(title)
 		cells = append(cells, cell)
 	}
@@ -550,9 +559,12 @@ func (m *Model) calculateColumnWidths() {
 		}
 	}
 
+	if totalFlex == 0 {
+		return
+	}
+
 	// Calculate widths
 	remainingWidth := availableWidth - fixedWidth
-	leftOverWidth := remainingWidth % totalFlex
 
 	var totalCalculatedWidth int
 	flexColumnIndices := []int{}
@@ -574,7 +586,7 @@ func (m *Model) calculateColumnWidths() {
 	}
 
 	// Distribute any remaining leftover width to flex columns
-	leftOverWidth = availableWidth - totalCalculatedWidth
+	leftOverWidth := availableWidth - totalCalculatedWidth
 	for _, i := range flexColumnIndices {
 		if leftOverWidth <= 0 {
 			break
