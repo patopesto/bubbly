@@ -31,7 +31,6 @@ type Model struct {
 	focused            bool
 	cursor             int // selected row index
 	scrollOffset       int // first visible row index
-	highlightedRow     int
 	filterInputFocused bool
 
 	// Filtering
@@ -48,7 +47,6 @@ type Model struct {
 func New(columns []Column) Model {
 	ti := textinput.New()
 	ti.Placeholder = "filter..."
-	ti.CharLimit = 50
 	ti.SetWidth(30)
 
 	return Model{
@@ -58,7 +56,6 @@ func New(columns []Column) Model {
 		focused:          true,
 		cursor:           0,
 		scrollOffset:     0,
-		highlightedRow:   0,
 		Keys:             DefaultKeyMap,
 		Styles:           DefaultStyles(),
 		filterInput:      ti,
@@ -114,6 +111,9 @@ func (m Model) WithTargetWidth(width int) Model {
 
 func (m *Model) updateFilterInputWidth() {
 	width := m.width - m.Styles.Base.GetHorizontalFrameSize() - m.Styles.Footer.GetHorizontalFrameSize()
+	width -= m.Styles.FilterInputFocused.GetHorizontalFrameSize()
+	// The textinput width excludes its prompt and virtual cursor.
+	width -= lg.Width(m.filterInput.Prompt) + 1
 	if width < 1 {
 		width = 1
 	}
@@ -322,11 +322,6 @@ func (m *Model) updateScrollOffset() {
 	}
 }
 
-// Init implements tea.Model
-func (m *Model) Init() tea.Cmd {
-	return nil
-}
-
 // small helper to create a tea.Cmd from a custom tea.Msg
 func createCmd(msg any) tea.Cmd {
 	return func() tea.Msg {
@@ -507,10 +502,12 @@ func (m Model) renderFooter() string {
 
 	if m.filterInputFocused {
 		style := s.FilterInputFocused.Inherit(rowstyle.UnsetBorderStyle())
-		footer = style.Render(m.filterInput.View())
+		contentWidth := width - rowstyle.GetHorizontalFrameSize() - style.GetHorizontalFrameSize()
+		footer = style.Render(ansi.Truncate(m.filterInput.View(), contentWidth, ""))
 	} else if m.filterText != "" {
 		style := s.FilterInputBlurred.Inherit(rowstyle.UnsetBorderStyle())
-		footer = style.Render("/ " + m.filterText)
+		contentWidth := width - rowstyle.GetHorizontalFrameSize() - style.GetHorizontalFrameSize()
+		footer = style.Render(ansi.Truncate("/ "+m.filterText, contentWidth, "…"))
 	}
 
 	return rowstyle.Width(width).Render(footer)

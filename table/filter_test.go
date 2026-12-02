@@ -2,6 +2,7 @@ package table
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -181,14 +182,89 @@ func TestFilterTypingBlurAndClear(t *testing.T) {
 
 func TestFilterInputWidth(t *testing.T) {
 	m := New([]Column{NewFlexColumn("name", "Name", 1)}).WithTargetWidth(20)
-	if got := m.filterInput.Width(); got != 20 {
-		t.Errorf("filter input width = %d, want 20", got)
+	if got := m.filterInput.Width(); got != 17 {
+		t.Errorf("filter input width = %d, want 17", got)
 	}
 
 	m.Styles.Base = lg.NewStyle().Padding(0, 2)
 	m.Styles.Footer = lg.NewStyle().Padding(0, 1)
 	m = m.WithTargetWidth(100)
-	if got := m.filterInput.Width(); got != 94 {
-		t.Errorf("filter input width = %d, want 94", got)
+	if got := m.filterInput.Width(); got != 91 {
+		t.Errorf("filter input width = %d, want 91", got)
 	}
+
+	m = m.WithTargetWidth(1)
+	if got := m.filterInput.Width(); got != 1 {
+		t.Errorf("narrow filter input width = %d, want 1", got)
+	}
+}
+
+func TestFooterLongFilterDoesNotWrap(t *testing.T) {
+	const longFilter = "abcdefghijklmnopqrstuvwxyz"
+
+	t.Run("blurred", func(t *testing.T) {
+		m := New(testColumns()).
+			WithFiltering(true).
+			WithRows(testRows()).
+			WithTargetWidth(20).
+			WithMinimumHeight(6)
+		m.filterText = longFilter
+
+		footer := m.renderFooter()
+		if got := lg.Height(footer); got != 1 {
+			t.Fatalf("footer height = %d, want 1:\n%s", got, footer)
+		}
+		if got := lg.Width(footer); got > 20 {
+			t.Errorf("footer width = %d, want <= 20", got)
+		}
+		if !strings.HasPrefix(footer, "/ ") {
+			t.Errorf("footer should keep the slash prefix inline: %q", footer)
+		}
+		if !strings.Contains(footer, "…") {
+			t.Errorf("long filter should be truncated with an ellipsis: %q", footer)
+		}
+		if got := lg.Height(m.View()); got != 6 {
+			t.Errorf("view height = %d, want 6", got)
+		}
+	})
+
+	t.Run("focused", func(t *testing.T) {
+		m := New(testColumns()).
+			WithFiltering(true).
+			WithRows(testRows()).
+			WithTargetWidth(20).
+			WithMinimumHeight(6)
+		m, _ = m.Update(keyRune('/'))
+		for _, r := range longFilter {
+			m, _ = m.Update(keyRune(r))
+		}
+
+		footer := m.renderFooter()
+		if got := lg.Height(footer); got != 1 {
+			t.Fatalf("footer height = %d, want 1:\n%s", got, footer)
+		}
+		if got := lg.Width(footer); got > 20 {
+			t.Errorf("footer width = %d, want <= 20", got)
+		}
+		if got := lg.Height(m.View()); got != 6 {
+			t.Errorf("view height = %d, want 6", got)
+		}
+	})
+
+	t.Run("wide characters", func(t *testing.T) {
+		m := New(testColumns()).
+			WithFiltering(true).
+			WithRows(testRows()).
+			WithTargetWidth(20).
+			WithMinimumHeight(6)
+		m.filterText = strings.Repeat("日", 20)
+
+		footer := m.renderFooter()
+		if got := lg.Height(footer); got != 1 {
+			t.Fatalf("footer height = %d, want 1:\n%s", got, footer)
+		}
+		if got := lg.Width(footer); got > 20 {
+			t.Errorf("footer width = %d, want <= 20", got)
+		}
+	})
 }
