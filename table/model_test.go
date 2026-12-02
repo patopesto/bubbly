@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
@@ -446,3 +447,52 @@ func TestHelpIncludesNavigation(t *testing.T) {
 		t.Errorf("full help down = %q, want down/j", got)
 	}
 }
+
+func TestTruncate(t *testing.T) {
+	left := lg.NewStyle()
+	right := lg.NewStyle().Align(lg.Right)
+	padded := lg.NewStyle().Padding(0, 1)
+
+	tests := []struct {
+		name     string
+		in       string
+		maxWidth int
+		style    lg.Style
+		want     string
+		limit    int
+	}{
+		{"fits", "abc", 5, left, "abc", 5},
+		{"left ascii", "abcdefghij", 5, left, "abcd…", 5},
+		{"right ascii", "abcdefghij", 5, right, "…ghij", 5},
+		{"left padded", "abcdefghij", 5, padded, "ab…", 3},
+		{"right padded", "abcdefghij", 5, right.Padding(0, 1), "…ij", 3},
+		{"left one cell", "abcdefghij", 1, left, "…", 1},
+		{"right one cell", "abcdefghij", 1, right, "…", 1},
+		{"zero width", "abcdefghij", 0, left, "", 0},
+		{"frame too wide", "abcdefghij", 3, lg.NewStyle().Padding(0, 2), "", 0},
+		{"left cjk", "日本語", 4, left, "日…", 4},
+		{"right cjk", "日本語", 4, right, "…語", 4},
+		{"left cjk narrow", "日本語", 2, left, "…", 2},
+		{"right cjk narrow", "日本語", 2, right, "…", 2},
+		{"left emoji", "🍎🍌🍇", 4, left, "🍎…", 4},
+		{"right emoji", "🍎🍌🍇", 4, right, "…🍇", 4},
+		{"left combining", "e\u0301e\u0301e\u0301", 2, left, "e\u0301…", 2},
+		{"right combining", "e\u0301e\u0301e\u0301", 2, right, "…e\u0301", 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := truncate(tt.in, tt.maxWidth, tt.style)
+			if got != tt.want {
+				t.Errorf("truncate(%q, %d) = %q, want %q", tt.in, tt.maxWidth, got, tt.want)
+			}
+			if !utf8.ValidString(got) {
+				t.Errorf("truncate(%q, %d) = %q, invalid UTF-8", tt.in, tt.maxWidth, got)
+			}
+			if width := lg.Width(got); width > tt.limit {
+				t.Errorf("truncate(%q, %d) width = %d, want <= %d", tt.in, tt.maxWidth, width, tt.limit)
+			}
+		})
+	}
+}
+

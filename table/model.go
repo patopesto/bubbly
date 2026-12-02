@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // Model is the internal table model implementing tea.Model
@@ -611,13 +612,17 @@ func truncate(s string, maxWidth int, style lg.Style) string {
 		return ""
 	}
 
-	var truncated string
+	const ellipsis = "…"
 	if style.GetAlign() == lg.Right {
-		safeWidth := width - availableWidth
-		truncated = "…" + s[safeWidth+1:]
-	} else {
-		truncated = s[0:availableWidth-1] + "…"
+		bodyWidth := availableWidth - lg.Width(ellipsis)
+		n := width - bodyWidth
+		body := ansi.TruncateLeft(s, n, "")
+		for n < width && lg.Width(body) > bodyWidth {
+			n += 1
+			body = ansi.TruncateLeft(s, n, "")
+		}
+		return ellipsis + body
 	}
 
-	return truncated
+	return ansi.Truncate(s, availableWidth, ellipsis)
 }
