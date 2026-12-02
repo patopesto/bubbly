@@ -1,0 +1,41 @@
+stages:
+  - test
+
+variables:
+  GOMODCACHE: $CI_PROJECT_DIR/.go/pkg/mod
+  GOCACHE: $CI_PROJECT_DIR/.go/cache
+
+default:
+  image: golang:1.26
+  tags:
+    - docker
+  before_script:
+    - sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin
+
+cache:
+  paths:
+    - .go/pkg/mod/
+    - .go/cache/
+  key:
+    files:
+      - go.mod
+      - go.sum
+
+
+test:
+  stage: test
+  variables:
+    BUILD_DIR: "build"
+    JUNIT_FILE: "${BUILD_DIR}/junit.xml"
+    COVERAGE_FILE: "${BUILD_DIR}/coverage.out"
+  script:
+    - task vet
+    - task coverage MODE="func" FILE="${COVERAGE_FILE}" TOOLS_ARGS="--junitfile ${JUNIT_FILE}"
+  coverage: '/total:\s+\(statements\)\s+(\d+\.?\d*)%/'
+  artifacts:
+    paths:
+      - build/*
+    reports:
+      junit: build/junit.xml
+    expire_in: 1 week
+    when: always

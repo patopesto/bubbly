@@ -2,10 +2,30 @@
 
 version: '3'
 
+vars:
+  BUILD_DIR: build
+
 tasks:
   test:
     desc: "Run tests"
-    cmd: go test ./...
+    vars:
+      TOOLS_ARGS: '{{ .TOOLS_ARGS }}'
+      TEST_ARGS: '{{ .TEST_ARGS | default .CLI_ARGS }}'
+    cmd: go run gotest.tools/gotestsum@latest --format testname {{ .TOOLS_ARGS }} -- ./... -race -count=1 {{ .TEST_ARGS }}
+
+  coverage:
+    desc: "Run and open test coverage"
+    vars:
+      MODE: '{{ .MODE | default "html" }}'
+      FILE: '{{ .BUILD_DIR }}/coverage.out'
+    cmds:
+      - task: test
+        vars:
+          TEST_ARGS: -coverprofile={{ .FILE }}
+      - grep -v '/examples/' {{ .FILE }} > {{ .FILE }}.filtered # Remove examples from test
+      - go tool cover -{{ .MODE }}={{ .FILE }}
+    preconditions:
+      - mkdir -p {{ .BUILD_DIR }}
 
   check:
     desc: "Clean, tidy and audit"
