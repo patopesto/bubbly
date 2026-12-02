@@ -77,7 +77,7 @@ func (m Model) WithFiltering(filtered bool) Model {
 // WithRows sets the table rows
 func (m Model) WithRows(rows []Row) Model {
 	m.allRows = rows
-	m.applyFilterAndSort()
+	m.applyFilterAndSort(false)
 	return m
 }
 
@@ -90,7 +90,11 @@ func (m Model) WithColumns(columns []Column) Model {
 
 // WithMinimumHeight sets the minimum height (used for layout)
 func (m Model) WithMinimumHeight(height int) Model {
+	if m.height == height {
+		return m
+	}
 	m.height = height
+	m.updateScrollOffset()
 	return m
 }
 
@@ -161,7 +165,7 @@ func (m Model) SelectedRow() Row {
 func (m Model) SortByAsc(column string) Model {
 	m.sortColumn = column
 	m.sortAsc = true
-	m.applyFilterAndSort()
+	m.applyFilterAndSort(false)
 	return m
 }
 
@@ -169,12 +173,14 @@ func (m Model) SortByAsc(column string) Model {
 func (m Model) SortByDesc(column string) Model {
 	m.sortColumn = column
 	m.sortAsc = false
-	m.applyFilterAndSort()
+	m.applyFilterAndSort(false)
 	return m
 }
 
-// applyFilterAndSort applies both filtering and sorting to allRows
-func (m *Model) applyFilterAndSort() {
+// applyFilterAndSort applies both filtering and sorting to allRows.
+// resetScroll should be true only when the filter changed, so sorting and row
+// updates keep the user's position.
+func (m *Model) applyFilterAndSort(resetScroll bool) {
 	// First filter
 	filtered := make([]Row, len(m.allRows))
 	copy(filtered, m.allRows)
@@ -210,15 +216,19 @@ func (m *Model) applyFilterAndSort() {
 
 	m.rows = filtered
 
-	// Reset scroll offset when filtering
-	m.scrollOffset = 0
-
-	// Ensure cursor is valid
-	if m.cursor >= len(m.rows) && len(m.rows) > 0 {
-		m.cursor = len(m.rows) - 1
-	} else if len(m.rows) == 0 {
+	if resetScroll {
 		m.cursor = 0
+		m.scrollOffset = 0
+		return
 	}
+
+	// Keep the cursor valid, then keep it inside the visible window.
+	if len(m.rows) == 0 {
+		m.cursor = 0
+	} else if m.cursor >= len(m.rows) {
+		m.cursor = len(m.rows) - 1
+	}
+	m.updateScrollOffset()
 }
 
 // filterRows filters rows based on the search text
@@ -308,13 +318,14 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			case key.Matches(msg, m.Keys.FilterBlur):
 				m.filterInputFocused = false
 				m.filterInput.Blur()
+				m.updateScrollOffset()
 				cmd = createCmd(FilterInputBlurredMsg{})
 				cmds = append(cmds, cmd)
 			default:
 				m.filterInput, cmd = m.filterInput.Update(msg)
 				cmds = append(cmds, cmd)
 				m.filterText = m.filterInput.Value()
-				m.applyFilterAndSort()
+				m.applyFilterAndSort(true)
 			}
 		}
 	} else {
@@ -338,6 +349,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			case key.Matches(msg, m.Keys.Filter) && m.filteringEnabled:
 				m.filterInputFocused = true
 				m.filterInput.Focus()
+				m.updateScrollOffset()
 				cmd = textinput.Blink
 				cmds = append(cmds, cmd)
 				cmd = createCmd(FilterInputFocusedMsg{})
@@ -345,7 +357,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			case key.Matches(msg, m.Keys.FilterClear):
 				m.filterText = ""
 				m.filterInput.Reset()
-				m.applyFilterAndSort()
+				m.applyFilterAndSort(true)
 				cmd = createCmd(FilterInputClearedMsg{})
 				cmds = append(cmds, cmd)
 			}
