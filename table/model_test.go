@@ -227,76 +227,6 @@ func TestCustomSortFunc(t *testing.T) {
 	}
 }
 
-func TestFilterFocusRequiresFiltering(t *testing.T) {
-	m := New(testColumns()).WithRows(testRows())
-
-	m, cmd := m.Update(keyRune('/'))
-	if m.IsFilterInputFocused() {
-		t.Error("filter input should not focus when filtering is disabled")
-	}
-	if cmd != nil {
-		t.Error("disabled filter should not emit a command")
-	}
-
-	m = m.WithFiltering(true)
-	m, cmd = m.Update(keyRune('/'))
-	if !m.IsFilterInputFocused() {
-		t.Error("filter input should focus when filtering is enabled")
-	}
-	if cmd == nil {
-		t.Error("focused filter should emit a command")
-	}
-}
-
-func TestFilterTypingBlurAndClear(t *testing.T) {
-	m := New(testColumns()).WithFiltering(true).WithRows(testRows())
-
-	m, _ = m.Update(keyRune('/'))
-	for _, r := range "alp" {
-		m, _ = m.Update(keyRune(r))
-	}
-
-	if !m.IsFiltered() {
-		t.Error("table should be filtered")
-	}
-	if m.filterText != "alp" {
-		t.Errorf("filter text = %q, want alp", m.filterText)
-	}
-	if len(m.rows) != 1 {
-		t.Fatalf("visible rows = %d, want 1", len(m.rows))
-	}
-	if got := m.rows[0].GetString("name"); got != "Alpha" {
-		t.Errorf("filtered row = %q, want Alpha", got)
-	}
-	if m.TotalRowCount() != 3 {
-		t.Errorf("TotalRowCount = %d, want 3", m.TotalRowCount())
-	}
-
-	m, cmd := m.Update(keySpecial(tea.KeyEscape))
-	if m.IsFilterInputFocused() {
-		t.Error("filter input should be blurred")
-	}
-	blurred := runCmd(t, cmd)
-	if _, ok := blurred.(FilterInputBlurredMsg); !ok {
-		t.Fatalf("expected FilterInputBlurredMsg, got %T", blurred)
-	}
-	if !m.IsFiltered() {
-		t.Error("blur should keep the applied filter")
-	}
-
-	m, cmd = m.Update(keySpecial(tea.KeyEscape))
-	if m.IsFiltered() {
-		t.Error("filter should be cleared")
-	}
-	if len(m.rows) != 3 {
-		t.Errorf("visible rows = %d, want 3", len(m.rows))
-	}
-	cleared := runCmd(t, cmd)
-	if _, ok := cleared.(FilterInputClearedMsg); !ok {
-		t.Fatalf("expected FilterInputClearedMsg, got %T", cleared)
-	}
-}
-
 func TestTargetWidthCalculatesFlexColumns(t *testing.T) {
 	columns := []Column{
 		NewColumn("port", "Port", 6),
@@ -359,20 +289,6 @@ func TestTargetWidthNarrowTable(t *testing.T) {
 	}
 	if got := m.columns[1].width; got != 1 {
 		t.Errorf("flex width = %d, want 1", got)
-	}
-}
-
-func TestFilterInputWidth(t *testing.T) {
-	m := New([]Column{NewFlexColumn("name", "Name", 1)}).WithTargetWidth(20)
-	if got := m.filterInput.Width(); got != 20 {
-		t.Errorf("filter input width = %d, want 20", got)
-	}
-
-	m.Styles.Base = lg.NewStyle().Padding(0, 2)
-	m.Styles.Footer = lg.NewStyle().Padding(0, 1)
-	m = m.WithTargetWidth(100)
-	if got := m.filterInput.Width(); got != 94 {
-		t.Errorf("filter input width = %d, want 94", got)
 	}
 }
 

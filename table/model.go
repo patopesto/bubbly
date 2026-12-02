@@ -3,6 +3,7 @@ package table
 import (
 	"slices"
 	"strings"
+	"unicode"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
@@ -231,6 +232,38 @@ func (m *Model) applyFilterAndSort(resetScroll bool) {
 	m.updateScrollOffset()
 }
 
+// matchRunes returns the rune indices of the first case-insensitive match.
+func matchRunes(value, query string) []int {
+	if query == "" {
+		return nil
+	}
+
+	valueRunes := []rune(value)
+	queryRunes := []rune(query)
+	if len(queryRunes) > len(valueRunes) {
+		return nil
+	}
+
+	for i := 0; i <= len(valueRunes)-len(queryRunes); i++ {
+		matched := true
+		for j, qr := range queryRunes {
+			if unicode.ToLower(valueRunes[i+j]) != unicode.ToLower(qr) {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			indices := make([]int, len(queryRunes))
+			for j := range indices {
+				indices[j] = i + j
+			}
+			return indices
+		}
+	}
+
+	return nil
+}
+
 // filterRows filters rows based on the search text
 func (m *Model) filterRows(rows []Row, search string) []Row {
 	if search == "" {
@@ -238,27 +271,22 @@ func (m *Model) filterRows(rows []Row, search string) []Row {
 	}
 
 	var filtered []Row
-	searchLower := strings.ToLower(search)
 
 	for _, row := range rows {
 		matchInfo := MatchInfo{CellMatches: make(map[string][]int)}
 
 		for _, col := range m.columns {
-			if col.IsFilterable() {
-				val := row.GetSortValue(col.Key())
-				if idx := strings.Index(val, searchLower); idx >= 0 {
-					var indices []int
-					for i := idx; i < idx+len(search); i++ {
-						indices = append(indices, i)
-					}
-					matchInfo.CellMatches[col.Key()] = indices
-					matchInfo.HasMatch = true
-				}
+			if !col.IsFilterable() {
+				continue
+			}
+			if indices := matchRunes(row.GetString(col.Key()), search); len(indices) > 0 {
+				matchInfo.CellMatches[col.Key()] = indices
+				matchInfo.HasMatch = true
 			}
 		}
 
 		row.MatchCache = matchInfo
-		if matchInfo.HasMatch == true {
+		if matchInfo.HasMatch {
 			filtered = append(filtered, row)
 		}
 	}
