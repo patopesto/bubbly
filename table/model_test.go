@@ -247,7 +247,7 @@ func TestSortByRemovedColumn(t *testing.T) {
 
 	m = m.WithColumns([]Column{NewColumn("port", "Port", 6)})
 	m = m.WithRows(testRows())
-	m = m.WithTargetWidth(20).WithMinimumHeight(5)
+	m = m.WithWidth(20).WithHeight(5)
 	_ = m.View()
 
 	if got, want := rowStrings(m.rows, "port"), []string{"10", "2", "1"}; !slices.Equal(got, want) {
@@ -278,7 +278,7 @@ func TestTargetWidthCalculatesFlexColumns(t *testing.T) {
 		NewFlexColumn("name", "Name", 2),
 		NewFlexColumn("host", "Host", 1),
 	}
-	m := New(columns).WithTargetWidth(36)
+	m := New(columns).WithWidth(36)
 
 	if got := m.columns[0].width; got != 6 {
 		t.Errorf("fixed width = %d, want 6", got)
@@ -294,8 +294,21 @@ func TestTargetWidthCalculatesFlexColumns(t *testing.T) {
 	}
 }
 
+func TestWithSize(t *testing.T) {
+	m := New(testColumns()).WithSize(30, 5)
+	if m.width != 30 {
+		t.Errorf("width = %d, want 30", m.width)
+	}
+	if m.height != 5 {
+		t.Errorf("height = %d, want 5", m.height)
+	}
+	if got := m.innerHeight(); got != 4 {
+		t.Errorf("innerHeight = %d, want 4", got)
+	}
+}
+
 func TestWithColumnsRecalculatesWidths(t *testing.T) {
-	m := New([]Column{NewFlexColumn("a", "A", 1)}).WithTargetWidth(20)
+	m := New([]Column{NewFlexColumn("a", "A", 1)}).WithWidth(20)
 	m = m.WithColumns([]Column{
 		NewColumn("b", "B", 4),
 		NewFlexColumn("c", "C", 1),
@@ -330,7 +343,7 @@ func TestTargetWidthWithFixedColumns(t *testing.T) {
 	m := New([]Column{
 		NewColumn("a", "A", 4),
 		NewColumn("b", "B", 6),
-	}).WithTargetWidth(20)
+	}).WithWidth(20)
 
 	if got := m.columns[0].width; got != 4 {
 		t.Errorf("first width = %d, want 4", got)
@@ -344,7 +357,7 @@ func TestTargetWidthNarrowTable(t *testing.T) {
 	m := New([]Column{
 		NewColumn("a", "A", 40),
 		NewFlexColumn("b", "B", 1),
-	}).WithTargetWidth(30)
+	}).WithWidth(30)
 
 	if got := m.columns[0].width; got != 40 {
 		t.Errorf("fixed width = %d, want 40", got)
@@ -358,7 +371,7 @@ func TestViewUsesVerticalFrameForHeight(t *testing.T) {
 	m := New([]Column{NewFlexColumn("name", "Name", 1)}).
 		WithRows([]Row{NewRow(RowData{"name": "alpha"})})
 	m.Styles.Base = lg.NewStyle().Padding(1, 2)
-	m = m.WithTargetWidth(30).WithMinimumHeight(8)
+	m = m.WithWidth(30).WithHeight(8)
 
 	view := m.View()
 	if got := lg.Height(view); got != 8 {
@@ -369,8 +382,8 @@ func TestViewUsesVerticalFrameForHeight(t *testing.T) {
 func TestViewRendersHeadersRowsAndHeight(t *testing.T) {
 	m := New(testColumns()).
 		WithRows(testRows()[:2]).
-		WithTargetWidth(30).
-		WithMinimumHeight(5)
+		WithWidth(30).
+		WithHeight(5)
 
 	view := m.View()
 	for _, want := range []string{"Name", "Port", "bravo", "10"} {
@@ -402,8 +415,8 @@ func TestRenderRowsZeroHeight(t *testing.T) {
 
 func TestInnerHeight(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows()).
-		WithTargetWidth(30).
-		WithMinimumHeight(5)
+		WithWidth(30).
+		WithHeight(5)
 
 	if got := m.innerHeight(); got != 4 {
 		t.Errorf("innerHeight = %d, want 4", got)
@@ -412,14 +425,14 @@ func TestInnerHeight(t *testing.T) {
 		t.Errorf("innerHeight after second call = %d, want 4", got)
 	}
 
-	m = m.WithMinimumHeight(2)
+	m = m.WithHeight(2)
 	if got := m.innerHeight(); got != 1 {
 		t.Errorf("innerHeight after resize = %d, want 1", got)
 	}
 }
 
 func TestViewZeroHeight(t *testing.T) {
-	m := New(testColumns()).WithRows(testRows()).WithTargetWidth(30)
+	m := New(testColumns()).WithRows(testRows()).WithWidth(30)
 	if got := m.View(); got != "" {
 		t.Errorf("View() = %q, want empty with zero height", got)
 	}
@@ -427,8 +440,8 @@ func TestViewZeroHeight(t *testing.T) {
 
 func TestViewHeightSmallerThanHeader(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows()).
-		WithTargetWidth(30).
-		WithMinimumHeight(1)
+		WithWidth(30).
+		WithHeight(1)
 
 	view := m.View()
 	if got := lg.Height(view); got != 1 {
@@ -441,13 +454,13 @@ func TestViewHeightSmallerThanHeader(t *testing.T) {
 
 func TestViewResize(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows()).
-		WithTargetWidth(30).
-		WithMinimumHeight(5)
+		WithWidth(30).
+		WithHeight(5)
 	if got := lg.Height(m.View()); got != 5 {
 		t.Fatalf("first view height = %d, want 5", got)
 	}
 
-	m = m.WithTargetWidth(20).WithMinimumHeight(3)
+	m = m.WithWidth(20).WithHeight(3)
 	if got := lg.Height(m.View()); got != 3 {
 		t.Errorf("resized view height = %d, want 3", got)
 	}

@@ -17,8 +17,8 @@ func scrollTestTable(rowCount int) Model {
 	return New(columns).
 		WithFiltering(true).
 		WithRows(rows).
-		WithTargetWidth(30).
-		WithMinimumHeight(6)
+		WithWidth(30).
+		WithHeight(6)
 }
 
 func assertCursorVisible(t *testing.T, m Model) {
@@ -180,7 +180,7 @@ func TestResizeKeepsCursorVisible(t *testing.T) {
 	m.cursor = 20
 	m.scrollOffset = 16
 
-	m = m.WithMinimumHeight(4)
+	m = m.WithHeight(4)
 
 	if m.scrollOffset != 18 {
 		t.Errorf("scrollOffset = %d, want 18", m.scrollOffset)

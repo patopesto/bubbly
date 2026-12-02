@@ -87,8 +87,8 @@ func (m Model) WithColumns(columns []Column) Model {
 	return m
 }
 
-// WithMinimumHeight sets the minimum height (used for layout)
-func (m Model) WithMinimumHeight(height int) Model {
+// WithHeight sets the table height.
+func (m Model) WithHeight(height int) Model {
 	if m.height == height {
 		return m
 	}
@@ -97,8 +97,8 @@ func (m Model) WithMinimumHeight(height int) Model {
 	return m
 }
 
-// WithTargetWidth sets the target width
-func (m Model) WithTargetWidth(width int) Model {
+// WithWidth sets the table width.
+func (m Model) WithWidth(width int) Model {
 	if m.width != width {
 		m.width = width
 		m.calculateColumnWidths()
@@ -107,6 +107,11 @@ func (m Model) WithTargetWidth(width int) Model {
 	}
 	m.updateFilterInputWidth()
 	return m
+}
+
+// WithSize sets the table width and height.
+func (m Model) WithSize(width, height int) Model {
+	return m.WithWidth(width).WithHeight(height)
 }
 
 func (m *Model) updateFilterInputWidth() {

@@ -181,19 +181,19 @@ func TestFilterTypingBlurAndClear(t *testing.T) {
 }
 
 func TestFilterInputWidth(t *testing.T) {
-	m := New([]Column{NewFlexColumn("name", "Name", 1)}).WithTargetWidth(20)
+	m := New([]Column{NewFlexColumn("name", "Name", 1)}).WithWidth(20)
 	if got := m.filterInput.Width(); got != 17 {
 		t.Errorf("filter input width = %d, want 17", got)
 	}
 
 	m.Styles.Base = lg.NewStyle().Padding(0, 2)
 	m.Styles.Footer = lg.NewStyle().Padding(0, 1)
-	m = m.WithTargetWidth(100)
+	m = m.WithWidth(100)
 	if got := m.filterInput.Width(); got != 91 {
 		t.Errorf("filter input width = %d, want 91", got)
 	}
 
-	m = m.WithTargetWidth(1)
+	m = m.WithWidth(1)
 	if got := m.filterInput.Width(); got != 1 {
 		t.Errorf("narrow filter input width = %d, want 1", got)
 	}
@@ -206,8 +206,8 @@ func TestFooterLongFilterDoesNotWrap(t *testing.T) {
 		m := New(testColumns()).
 			WithFiltering(true).
 			WithRows(testRows()).
-			WithTargetWidth(20).
-			WithMinimumHeight(6)
+			WithWidth(20).
+			WithHeight(6)
 		m.filterText = longFilter
 
 		footer := m.renderFooter()
@@ -232,8 +232,8 @@ func TestFooterLongFilterDoesNotWrap(t *testing.T) {
 		m := New(testColumns()).
 			WithFiltering(true).
 			WithRows(testRows()).
-			WithTargetWidth(20).
-			WithMinimumHeight(6)
+			WithWidth(20).
+			WithHeight(6)
 		m, _ = m.Update(keyRune('/'))
 		for _, r := range longFilter {
 			m, _ = m.Update(keyRune(r))
@@ -255,8 +255,8 @@ func TestFooterLongFilterDoesNotWrap(t *testing.T) {
 		m := New(testColumns()).
 			WithFiltering(true).
 			WithRows(testRows()).
-			WithTargetWidth(20).
-			WithMinimumHeight(6)
+			WithWidth(20).
+			WithHeight(6)
 		m.filterText = strings.Repeat("日", 20)
 
 		footer := m.renderFooter()
