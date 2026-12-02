@@ -19,9 +19,8 @@ type Model struct {
 	allRows []Row // stores all rows for filtering
 
 	// Display
-	width       int
-	height      int
-	innerHeight int // height available to rows (after header and footer)
+	width  int
+	height int
 
 	// Control
 	Keys   KeyMap
@@ -259,17 +258,18 @@ func (m *Model) filterRows(rows []Row, search string) []Row {
 
 // updateScrollOffset adjusts scrollOffset to ensure cursor is visible
 func (m *Model) updateScrollOffset() {
-	if m.innerHeight > 0 && len(m.rows) > m.innerHeight {
+	height := m.innerHeight()
+	if height > 0 && len(m.rows) > height {
 		// Cursor below visible area - scroll down
-		if m.cursor >= m.scrollOffset+m.innerHeight {
-			m.scrollOffset = m.cursor - m.innerHeight + 1
+		if m.cursor >= m.scrollOffset+height {
+			m.scrollOffset = m.cursor - height + 1
 		}
 		// Cursor above visible area - scroll up
 		if m.cursor < m.scrollOffset {
 			m.scrollOffset = m.cursor
 		}
 		// Clamp scrollOffset to valid bounds
-		maxOffset := len(m.rows) - m.innerHeight
+		maxOffset := len(m.rows) - height
 		if m.scrollOffset > maxOffset {
 			m.scrollOffset = maxOffset
 		}
@@ -372,49 +372,65 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
-// View implements the v1 tea.Model interface and returns the renderered table
-func (m *Model) View() string {
+func (m Model) layout() (header, footer string, height int) {
+	if m.width == 0 || m.height == 0 {
+		return "", "", 0
+	}
+
+	header = m.renderHeader()
+	if m.isFooterActive() {
+		footer = m.renderFooter()
+	}
+
+	height = m.height - lg.Height(header) - m.Styles.Base.GetVerticalFrameSize()
+	if footer != "" {
+		height -= lg.Height(footer)
+	}
+	if height < 0 {
+		height = 0
+	}
+	return header, footer, height
+}
+
+func (m Model) innerHeight() int {
+	_, _, height := m.layout()
+	return height
+}
+
+// View renders the table.
+func (m Model) View() string {
 	if m.width == 0 || m.height == 0 {
 		return ""
 	}
-	var s = &m.Styles
+
+	header, footer, height := m.layout()
 	var sections []string
 
-	// Header row
-	headerView := m.renderHeader()
-	sections = append(sections, headerView)
-
-	m.innerHeight = m.height - lg.Height(headerView) - m.Styles.Base.GetVerticalFrameSize()
-
-	var footer string
-	if m.isFooterActive() {
-		footer = m.renderFooter()
-		m.innerHeight -= lg.Height(footer)
+	if header != "" {
+		sections = append(sections, header)
 	}
 
-	// Data rows
-	rows := m.renderRows()
-	// Empty rows
-	padding := m.innerHeight - lg.Height(rows)
-	if padding > 0 {
-		rows += "\n" + m.renderEmptyRows(padding)
+	rows := m.renderRows(height)
+	if rows == "" && height > 0 {
+		rows = m.renderEmptyRows(height)
+	} else if rows != "" {
+		if padding := height - lg.Height(rows); padding > 0 {
+			rows += "\n" + m.renderEmptyRows(padding)
+		}
 	}
-	sections = append(sections, rows)
+	if rows != "" {
+		sections = append(sections, rows)
+	}
 
-	if m.isFooterActive() {
+	if footer != "" {
 		sections = append(sections, footer)
 	}
 
-	view := lg.JoinVertical(
-		lg.Left,
-		sections...,
-	)
-
-	return s.Base.Render(view)
+	return m.Styles.Base.Render(lg.JoinVertical(lg.Left, sections...))
 }
 
 // renderHeader renders the column headers
-func (m *Model) renderHeader() string {
+func (m Model) renderHeader() string {
 	var s = &m.Styles
 	var cells []string
 
@@ -431,7 +447,7 @@ func (m *Model) renderHeader() string {
 	return rowstyle.Render(strings.Join(cells, ""))
 }
 
-func (m *Model) isFooterActive() bool {
+func (m Model) isFooterActive() bool {
 	if m.filteringEnabled {
 		return m.filterInputFocused || m.filterText != ""
 	}
@@ -439,7 +455,7 @@ func (m *Model) isFooterActive() bool {
 }
 
 // renderFooter renders the filter input
-func (m *Model) renderFooter() string {
+func (m Model) renderFooter() string {
 	var s = &m.Styles
 	var footer string
 
@@ -458,15 +474,25 @@ func (m *Model) renderFooter() string {
 }
 
 // renderRows renders the data rows
-func (m *Model) renderRows() string {
+func (m Model) renderRows(innerHeight int) string {
+	if innerHeight <= 0 {
+		return ""
+	}
+
 	var rows []string
 
 	startIdx := 0
 	endIdx := len(m.rows)
 
-	if m.innerHeight > 0 && len(m.rows) > m.innerHeight {
+	if len(m.rows) > innerHeight {
 		startIdx = m.scrollOffset
-		endIdx = startIdx + m.innerHeight
+		if startIdx < 0 {
+			startIdx = 0
+		}
+		if startIdx > len(m.rows) {
+			startIdx = len(m.rows)
+		}
+		endIdx = startIdx + innerHeight
 		if endIdx > len(m.rows) {
 			endIdx = len(m.rows)
 		}
@@ -482,7 +508,7 @@ func (m *Model) renderRows() string {
 }
 
 // renderRow renders a single row
-func (m *Model) renderRow(row Row, isSelected bool) string {
+func (m Model) renderRow(row Row, isSelected bool) string {
 	var s = &m.Styles
 	var cells []string
 
@@ -519,7 +545,7 @@ func (m *Model) renderRow(row Row, isSelected bool) string {
 }
 
 // renderRow renders a single empty row (for padding)
-func (m *Model) renderEmptyRows(num int) string {
+func (m Model) renderEmptyRows(num int) string {
 	var s = &m.Styles
 	var cells []string
 	var rows []string

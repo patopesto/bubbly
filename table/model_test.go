@@ -412,6 +412,69 @@ func TestViewRequiresWidthAndHeight(t *testing.T) {
 	}
 }
 
+func TestRenderRowsZeroHeight(t *testing.T) {
+	m := New(testColumns()).WithRows(testRows())
+	if got := m.renderRows(0); got != "" {
+		t.Errorf("renderRows(0) = %q, want empty", got)
+	}
+	if got := m.renderRows(-1); got != "" {
+		t.Errorf("renderRows(-1) = %q, want empty", got)
+	}
+}
+
+func TestInnerHeight(t *testing.T) {
+	m := New(testColumns()).WithRows(testRows()).
+		WithTargetWidth(30).
+		WithMinimumHeight(5)
+
+	if got := m.innerHeight(); got != 4 {
+		t.Errorf("innerHeight = %d, want 4", got)
+	}
+	if got := m.innerHeight(); got != 4 {
+		t.Errorf("innerHeight after second call = %d, want 4", got)
+	}
+
+	m = m.WithMinimumHeight(2)
+	if got := m.innerHeight(); got != 1 {
+		t.Errorf("innerHeight after resize = %d, want 1", got)
+	}
+}
+
+func TestViewZeroHeight(t *testing.T) {
+	m := New(testColumns()).WithRows(testRows()).WithTargetWidth(30)
+	if got := m.View(); got != "" {
+		t.Errorf("View() = %q, want empty with zero height", got)
+	}
+}
+
+func TestViewHeightSmallerThanHeader(t *testing.T) {
+	m := New(testColumns()).WithRows(testRows()).
+		WithTargetWidth(30).
+		WithMinimumHeight(1)
+
+	view := m.View()
+	if got := lg.Height(view); got != 1 {
+		t.Errorf("view height = %d, want 1:\n%s", got, view)
+	}
+	if strings.Contains(view, "bravo") {
+		t.Errorf("view should not render rows when the header fills the height:\n%s", view)
+	}
+}
+
+func TestViewResize(t *testing.T) {
+	m := New(testColumns()).WithRows(testRows()).
+		WithTargetWidth(30).
+		WithMinimumHeight(5)
+	if got := lg.Height(m.View()); got != 5 {
+		t.Fatalf("first view height = %d, want 5", got)
+	}
+
+	m = m.WithTargetWidth(20).WithMinimumHeight(3)
+	if got := lg.Height(m.View()); got != 3 {
+		t.Errorf("resized view height = %d, want 3", got)
+	}
+}
+
 func TestRowCounts(t *testing.T) {
 	m := New(testColumns()).WithRows(testRows())
 	if m.TotalRowCount() != 3 {
@@ -495,4 +558,3 @@ func TestTruncate(t *testing.T) {
 		})
 	}
 }
-
