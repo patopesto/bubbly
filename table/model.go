@@ -147,7 +147,7 @@ func (m Model) TotalRowCount() int {
 
 // VisibleRowCount returns the number of rows taking filtering into account
 func (m Model) VisibleRowCount() int {
-	return len(m.allRows)
+	return len(m.rows)
 }
 
 // SelectedIndex returns the index of the currently selected row

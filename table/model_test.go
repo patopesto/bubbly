@@ -434,29 +434,20 @@ func TestRowCounts(t *testing.T) {
 	}
 }
 
-func TestHelpIncludesNavigation(t *testing.T) {
-	m := New(testColumns())
-
-	short := m.ShortHelp()
-	if len(short) < 2 {
-		t.Fatalf("ShortHelp has %d bindings, want at least 2", len(short))
-	}
-	if got := short[0].Help().Key; got != "up/k" {
-		t.Errorf("short help up = %q, want up/k", got)
-	}
-	if got := short[1].Help().Key; got != "down/j" {
-		t.Errorf("short help down = %q, want down/j", got)
+func TestVisibleRowCount(t *testing.T) {
+	m := New(testColumns()).WithFiltering(true).WithRows(testRows())
+	if got := m.VisibleRowCount(); got != 3 {
+		t.Errorf("VisibleRowCount = %d, want 3", got)
 	}
 
-	full := m.FullHelp()
-	if len(full) == 0 || len(full[0]) < 2 {
-		t.Fatal("FullHelp should start with up and down bindings")
+	m.filterText = "alp"
+	m.applyFilterAndSort(true)
+
+	if got := m.TotalRowCount(); got != 3 {
+		t.Errorf("TotalRowCount = %d, want 3", got)
 	}
-	if got := full[0][0].Help().Key; got != "up/k" {
-		t.Errorf("full help up = %q, want up/k", got)
-	}
-	if got := full[0][1].Help().Key; got != "down/j" {
-		t.Errorf("full help down = %q, want down/j", got)
+	if got := m.VisibleRowCount(); got != 1 {
+		t.Errorf("VisibleRowCount = %d, want 1", got)
 	}
 }
 

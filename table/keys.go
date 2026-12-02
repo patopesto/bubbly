@@ -17,16 +17,23 @@ type KeyMap struct {
 
 // Implements help.KeyMap interface
 func (m Model) ShortHelp() []key.Binding {
-	return []key.Binding{m.Keys.Up, m.Keys.Down, m.Keys.Filter}
+	keys := []key.Binding{m.Keys.Up, m.Keys.Down}
+	if m.filteringEnabled {
+		keys = append(keys, m.Keys.Filter)
+	}
+	return keys
 }
 
 // Implements help.KeyMap interface
 func (m Model) FullHelp() [][]key.Binding {
-	return [][]key.Binding{
+	keys := [][]key.Binding{
 		{m.Keys.Up, m.Keys.Down},    // first column
 		{m.Keys.Left, m.Keys.Right}, // second column
-		{m.Keys.Filter},             // ...
 	}
+	if m.filteringEnabled {
+		keys = append(keys, []key.Binding{m.Keys.Filter})
+	}
+	return keys
 }
 
 var DefaultKeyMap = KeyMap{
