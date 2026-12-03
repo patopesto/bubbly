@@ -8,7 +8,7 @@ import (
 	lg "charm.land/lipgloss/v2"
 )
 
-// Column defines a table column
+// Column defines a table column. Use [NewColumn] for a fixed width or [NewFlexColumn] to share the remaining width.
 type Column struct {
 	key        string
 	title      string
@@ -21,7 +21,7 @@ type Column struct {
 	isStyled   bool
 }
 
-// NewColumn creates a new fixed-width column
+// NewColumn returns a column with a fixed width in cells.
 func NewColumn(key, title string, width int) Column {
 	return Column{
 		key:      key,
@@ -32,7 +32,8 @@ func NewColumn(key, title string, width int) Column {
 	}
 }
 
-// NewFlexColumn creates a new flexible-width column
+// NewFlexColumn returns a column that shares the table's remaining width by flex factor.
+// Set the table width with [Model.WithWidth] or [Model.WithSize] so widths can be computed.
 func NewFlexColumn(key, title string, flex int) Column {
 	return Column{
 		key:      key,
@@ -43,7 +44,7 @@ func NewFlexColumn(key, title string, flex int) Column {
 	}
 }
 
-// WithFiltering enables filtering for this column
+// WithFiltering marks the column as filterable. Filtering must also be enabled on the table with [Model.WithFiltering].
 func (c Column) WithFiltering(filterable bool) Column {
 	c.filterable = filterable
 	return c
@@ -61,7 +62,7 @@ func (c Column) WithSortFunc(fn SortFunc) Column {
 	return c
 }
 
-// WithStyle sets a custom style to the cells of this column (overiding Styles.RowCell)
+// WithStyle sets a style for this column's cells, overriding Styles.RowCell.
 func (c Column) WithStyle(style lg.Style) Column {
 	c.style = style
 	c.isStyled = true
@@ -78,12 +79,12 @@ func (c Column) Title() string {
 	return c.title
 }
 
-// Width returns the fixed width (or the computed width if IsFlex)
+// Width returns the fixed width (or the computed width if [Column.IsFlex])
 func (c Column) Width() int {
 	return c.width
 }
 
-// FlexFactor returns the flex factor (only valid if IsFlex)
+// FlexFactor returns the flex factor (only valid if [Column.IsFlex])
 func (c Column) FlexFactor() int {
 	return c.flex
 }
@@ -108,9 +109,25 @@ func (c Column) GetSortFunc() SortFunc {
 //   - a negative number if a < b
 //   - zero if a == b
 //   - a positive number if a > b
+//
+// Example SortFunc to sort a column containing [net.IP]
+//
+//	func SortIPs(a, b interface{}) int {
+//		ipA := a.(net.IP)
+//		ipB := b.(net.IP)
+//
+//		for i := 0; i < len(ipA) && i < len(ipB); i++ {
+//			if ipA[i] > ipB[i] {
+//				return 1
+//			} else if ipA[i] < ipB[i] {
+//				return -1
+//			}
+//		}
+//		return 0
+//	}
 type SortFunc func(a, b any) int
 
-// default function used for columns unless overriden
+// default function used for columns unless overridden
 func defaultSortFunc(a, b any) int {
 	// Handle nil cases
 	switch {

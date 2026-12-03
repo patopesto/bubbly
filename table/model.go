@@ -12,7 +12,10 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Model is the internal table model implementing tea.Model
+// Model is a filterable, sortable table component for Bubble Tea.
+//
+// Model is not a [tea.Model]: Update returns a new Model and View returns a string.
+// Embed it in your own tea.Model and wrap View with tea.NewView.
 type Model struct {
 	// Core data
 	columns []Column
@@ -23,8 +26,10 @@ type Model struct {
 	width  int
 	height int
 
-	// Control
-	Keys   KeyMap
+	// Keys defines the table key bindings.
+	Keys KeyMap
+
+	// Styles defines the table visual styles.
 	Styles Styles
 
 	// Focus and state
@@ -43,7 +48,7 @@ type Model struct {
 	sortAsc    bool
 }
 
-// New creates a new table model with the given columns
+// New returns a focused table with the given columns.
 func New(columns []Column) Model {
 	ti := textinput.New()
 	ti.Placeholder = "filter..."
@@ -66,20 +71,21 @@ func New(columns []Column) Model {
 	}
 }
 
-// WithFiltering enables/disables filtering
+// WithFiltering enables or disables the filter input.
+// Columns must also be marked filterable with [Column.WithFiltering].
 func (m Model) WithFiltering(filtered bool) Model {
 	m.filteringEnabled = filtered
 	return m
 }
 
-// WithRows sets the table rows
+// WithRows replaces the rows. The slice is copied.
 func (m Model) WithRows(rows []Row) Model {
 	m.allRows = slices.Clone(rows)
 	m.applyFilterAndSort(false)
 	return m
 }
 
-// WithColumns updates the columns
+// WithColumns replaces the columns. The slice is copied and the active filter and sort are reapplied.
 func (m Model) WithColumns(columns []Column) Model {
 	m.columns = slices.Clone(columns)
 	m.calculateColumnWidths()
@@ -87,7 +93,7 @@ func (m Model) WithColumns(columns []Column) Model {
 	return m
 }
 
-// WithHeight sets the table height.
+// WithHeight sets the total table height including the header and footer.
 func (m Model) WithHeight(height int) Model {
 	if m.height == height {
 		return m
@@ -97,7 +103,7 @@ func (m Model) WithHeight(height int) Model {
 	return m
 }
 
-// WithWidth sets the table width.
+// WithWidth sets the table width in cells and recalculates flex column widths.
 func (m Model) WithWidth(width int) Model {
 	if m.width != width {
 		m.width = width
@@ -110,6 +116,7 @@ func (m Model) WithWidth(width int) Model {
 }
 
 // WithSize sets the table width and height.
+// It is equivalent to [Model.WithWidth] followed by [Model.WithHeight].
 func (m Model) WithSize(width, height int) Model {
 	return m.WithWidth(width).WithHeight(height)
 }
@@ -125,42 +132,42 @@ func (m *Model) updateFilterInputWidth() {
 	m.filterInput.SetWidth(width)
 }
 
-// Focus sets whether the table has focus and interactions such as keys/mouse will work
+// Focus sets whether the table handles key and mouse input. Filter input focus is separate.
 func (m *Model) Focus(focus bool) {
 	m.focused = focus
 }
 
-// IsFocused returns the focus state of the table
+// IsFocused returns the focus state of the table.
 func (m Model) IsFocused() bool {
 	return m.focused
 }
 
-// IsFiltered returns whether a filter is currently applied
+// IsFiltered returns whether a filter is currently applied.
 func (m Model) IsFiltered() bool {
 	return m.filterText != ""
 }
 
-// IsFilterInputFocused returns whether the filter input is focused
+// IsFilterInputFocused returns whether the filter text input is focused.
 func (m Model) IsFilterInputFocused() bool {
 	return m.filterInputFocused
 }
 
-// TotalRowCount returns the total number of rows without filtering
+// TotalRowCount returns the total number of rows without filtering.
 func (m Model) TotalRowCount() int {
 	return len(m.allRows)
 }
 
-// VisibleRowCount returns the number of rows taking filtering into account
+// VisibleRowCount returns the number of rows taking filtering into account.
 func (m Model) VisibleRowCount() int {
 	return len(m.rows)
 }
 
-// SelectedIndex returns the index of the currently selected row
+// SelectedIndex returns the index of the currently selected row.
 func (m Model) SelectedIndex() int {
 	return m.cursor
 }
 
-// SelectedRow returns the currently selected row
+// SelectedRow returns the currently selected row, or a zero Row when there are no rows.
 func (m Model) SelectedRow() Row {
 	if len(m.rows) > 0 { // safety
 		return m.rows[m.cursor]
@@ -168,7 +175,8 @@ func (m Model) SelectedRow() Row {
 	return Row{}
 }
 
-// SortByAsc sorts by a column in ascending order
+// SortByAsc sorts the visible rows by column key in ascending order using the
+// column's SortFunc. Pass an empty key to clear sorting.
 func (m Model) SortByAsc(column string) Model {
 	m.sortColumn = column
 	m.sortAsc = true
@@ -176,7 +184,8 @@ func (m Model) SortByAsc(column string) Model {
 	return m
 }
 
-// SortByDesc sorts by a column in descending order
+// SortByDesc sorts the visible rows by column key in descending order using the
+// column's SortFunc. Pass an empty key to clear sorting.
 func (m Model) SortByDesc(column string) Model {
 	m.sortColumn = column
 	m.sortAsc = false
@@ -334,7 +343,8 @@ func createCmd(msg any) tea.Cmd {
 	}
 }
 
-// Update implements tea.Model
+// Update handles key and mouse messages and returns the updated model and an optional command.
+// The parent decides how to handle quit and app-specific keys.
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	if m.focused == false {
 		return m, nil
@@ -440,7 +450,7 @@ func (m Model) innerHeight() int {
 	return height
 }
 
-// View renders the table.
+// View renders the table. It returns an empty string until both width and height are set.
 func (m Model) View() string {
 	if m.width == 0 || m.height == 0 {
 		return ""

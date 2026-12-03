@@ -49,6 +49,11 @@ tasks:
           EXAMPLE:
             ref: .EXAMPLE
       - vhs examples/{{ .EXAMPLE }}/demo.tape
+
+  docs:
+    desc: "Open local docs website"
+    cmd: go run golang.org/x/pkgsite/cmd/pkgsite@latest -open
+
   check:
     desc: "Clean, tidy and audit"
     cmds:

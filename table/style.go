@@ -4,6 +4,8 @@ import (
 	lg "charm.land/lipgloss/v2"
 )
 
+// Styles defines the table's visual styles. The zero value is valid;
+// DefaultStyles returns a plain set to start from.
 type Styles struct {
 	// Style applied to whole table
 	Base lg.Style
@@ -26,11 +28,12 @@ type Styles struct {
 	// Style applied to runes matching filter
 	FilterMatch lg.Style
 
-	// Style applied to filter input
+	// Style applied to the filter text input
 	FilterInputFocused lg.Style
 	FilterInputBlurred lg.Style
 }
 
+// DefaultStyles returns a plain set of table styles.
 func DefaultStyles() (s Styles) {
 	s.Base = lg.NewStyle()
 

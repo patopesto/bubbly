@@ -2,7 +2,8 @@ package table
 
 import "fmt"
 
-// RowData represents a single row's data as a map from column key to value
+// RowData maps column keys to cell values. Values are rendered with fmt.Sprintf("%v").
+// Extra keys are ignored by columns that do not reference them.
 type RowData map[string]any
 
 type matchInfo struct {
@@ -10,13 +11,14 @@ type matchInfo struct {
 	hasMatch    bool
 }
 
-// Row represents a table row
+// Row holds the data for one table row.
 type Row struct {
+	// Data maps column keys to cell values.
 	Data       RowData
-	matchCache matchInfo // Stores filter match positions for this row
+	matchCache matchInfo
 }
 
-// NewRow creates a new row from RowData
+// NewRow creates a new row from [RowData]
 func NewRow(data RowData) Row {
 	return Row{Data: data}
 }
@@ -26,7 +28,8 @@ func (r Row) Get(key string) any {
 	return r.Data[key]
 }
 
-// GetString returns a string value from the row by column key
+// GetString returns the value formatted with fmt.Sprintf("%v"), or an empty
+// string if the key is missing.
 func (r Row) GetString(key string) string {
 	if val, ok := r.Data[key]; ok {
 		return fmt.Sprintf("%v", val)

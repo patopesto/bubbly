@@ -4,6 +4,7 @@ import (
 	"charm.land/bubbles/v2/key"
 )
 
+// KeyMap defines the set of available key bindings for the table
 type KeyMap struct {
 	Up   key.Binding
 	Down key.Binding
@@ -11,26 +12,6 @@ type KeyMap struct {
 	Filter      key.Binding
 	FilterBlur  key.Binding
 	FilterClear key.Binding
-}
-
-// Implements help.KeyMap interface
-func (m Model) ShortHelp() []key.Binding {
-	keys := []key.Binding{m.Keys.Up, m.Keys.Down}
-	if m.filteringEnabled {
-		keys = append(keys, m.Keys.Filter)
-	}
-	return keys
-}
-
-// Implements help.KeyMap interface
-func (m Model) FullHelp() [][]key.Binding {
-	keys := [][]key.Binding{
-		{m.Keys.Up, m.Keys.Down},
-	}
-	if m.filteringEnabled {
-		keys = append(keys, []key.Binding{m.Keys.Filter})
-	}
-	return keys
 }
 
 // DefaultKeyMap returns the default table key bindings.
@@ -58,4 +39,24 @@ func DefaultKeyMap() KeyMap {
 			key.WithHelp("esc", "clear filter"),
 		),
 	}
+}
+
+// ShortHelp returns the navigation keys and, when filtering is enabled, the filter key.
+func (m Model) ShortHelp() []key.Binding {
+	keys := []key.Binding{m.Keys.Up, m.Keys.Down}
+	if m.filteringEnabled {
+		keys = append(keys, m.Keys.Filter)
+	}
+	return keys
+}
+
+// FullHelp returns the navigation keys and, when filtering is enabled, the filter key in a separate group.
+func (m Model) FullHelp() [][]key.Binding {
+	keys := [][]key.Binding{
+		{m.Keys.Up, m.Keys.Down},
+	}
+	if m.filteringEnabled {
+		keys = append(keys, []key.Binding{m.Keys.Filter})
+	}
+	return keys
 }
