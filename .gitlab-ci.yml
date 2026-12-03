@@ -1,15 +1,24 @@
 stages:
+  - lint
   - test
+  - release
 
 variables:
   GOMODCACHE: $CI_PROJECT_DIR/.go/pkg/mod
   GOCACHE: $CI_PROJECT_DIR/.go/cache
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event' # Run pipeline on merge requests
+    - if: $CI_COMMIT_BRANCH                            # Run pipeline on branches
+    - if: $CI_COMMIT_TAG                               # Run pipeline on tags
 
 default:
   image: golang:1.26
   tags:
     - docker
   before_script:
+    # Install Task
     - sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin
 
 cache:
@@ -21,6 +30,17 @@ cache:
       - go.mod
       - go.sum
 
+# Jobs
+fmt:
+  stage: lint
+  script:
+    - task fmt
+    # Check if any files were modified by go fmt
+    - git diff --exit-code || (echo "Code is not formatted. Run 'task fmt' locally." && exit 1)
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
 
 test:
   stage: test
@@ -39,3 +59,24 @@ test:
       junit: build/junit.xml
     expire_in: 1 week
     when: always
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+release:
+  stage: release
+  image:
+    name: goreleaser/goreleaser:latest
+    entrypoint: [""]
+  inherit: # Disable inheritance of what's in the default key above
+    default: false
+  tags:
+    - docker
+  variables:
+    GITLAB_TOKEN: ${CI_JOB_TOKEN} # Needed to create GitLab releases.
+    GIT_DEPTH: 0                  # Disable shallow cloning so that goreleaser can diff between tags to generate a changelog.
+  script:
+    - goreleaser release --clean
+  rules:
+    - if: $CI_COMMIT_TAG

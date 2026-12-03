@@ -24,7 +24,7 @@ Filterable and sortable infinite table with plenty of customisation options
 ### Running Tests
 
 ```bash
-task tests
+task test
 
 # With coverage report
 task coverage
