@@ -6,6 +6,18 @@ vars:
   BUILD_DIR: build
 
 tasks:
+  run:
+    desc: "Run an example (ex: task run EXAMPLE=table)"
+    requires:
+      vars: [EXAMPLE]
+    cmd: go run examples/{{ .EXAMPLE }}/main.go
+
+  build:
+    desc: "Build an example (ex: task run EXAMPLE=table)"
+    requires:
+      vars: [EXAMPLE]
+    cmd: go build -o {{.BUILD_DIR}}/{{ .EXAMPLE }} ./examples/{{ .EXAMPLE }}
+
   test:
     desc: "Run tests"
     vars:
@@ -27,6 +39,16 @@ tasks:
     preconditions:
       - mkdir -p {{ .BUILD_DIR }}
 
+  vhs:
+    desc: "Generate an example demo gif"
+    requires:
+      vars: [EXAMPLE]
+    cmds:
+      - task: build
+        vars:
+          EXAMPLE:
+            ref: .EXAMPLE
+      - vhs examples/{{ .EXAMPLE }}/demo.tape
   check:
     desc: "Clean, tidy and audit"
     cmds:
