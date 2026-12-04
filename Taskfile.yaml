@@ -35,7 +35,7 @@ tasks:
         vars:
           TEST_ARGS: -coverprofile={{ .FILE }}
       - grep -v '/examples/' {{ .FILE }} > {{ .FILE }}.filtered # Remove examples from test
-      - go tool cover -{{ .MODE }}={{ .FILE }}
+      - go tool cover -{{ .MODE }}={{ .FILE }}.filtered
     preconditions:
       - mkdir -p {{ .BUILD_DIR }}
 
